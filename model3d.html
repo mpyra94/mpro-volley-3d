@@ -2061,8 +2061,10 @@ function applyDefense(team, rotation) {
   const others = squad.filter(p => p !== backMB && !isLibero(p) && [1, 5, 6].includes(p.zone));
   const backP = others.find(p => p.role === 'P') || others[0];
   const backRA = others.find(p => p !== backP) || others[1];
-  if (backP) backP.zone = 6;
-  if (backRA) backRA.zone = 1;
+  // UWAGA: p.zone zostaje strefą z rotacji (z niej liczona jest rotacja: strefa rozgrywającego) – zmienia się tylko miejsce w obronie.
+  const backOf = new Map();
+  if (backP) backOf.set(backP, 6);
+  if (backRA) backOf.set(backRA, 1);
   // Pierwsza linia (blok) w obronie zawsze ma ten sam układ ról, niezależnie od rotacji: P z lewej (strefa 4),
   // Ś na środku (3), A lub R z prawej (2). Strefy zawodników z przodu nie są zmieniane (rotacja liczona jest ze strefy rozgrywającego) -
   // tylko miejsce, które zajmują w obronie. Gdy ról jest inaczej (edytowane), puste miejsca zajmują pozostali wg ich stref.
@@ -2072,7 +2074,7 @@ function applyDefense(team, rotation) {
   for (const zn of [4, 3, 2]) if (!frontZone.has(zn) && front.length) frontZone.set(zn, front.shift());
   const frontOf = new Map([...frontZone].map(([zn, p]) => [p, zn]));
   for (const p of squad) {
-    const z = p === libero ? 5 : (frontOf.get(p) ?? p.zone);
+    const z = p === libero ? 5 : (frontOf.get(p) ?? backOf.get(p) ?? p.zone);
     const [x, zz] = p === backMB ? benchPos(team, 'mb') : mirror(team, DEFENSE[z]);
     assign(p, [x, zz], p === backMB ? 'stand' : ([2, 3, 4].includes(z) ? 'stand' : 'defense'), 0.9, p === backMB); // 1. linia stoi - do bloku wyskakuje dopiero po dosunięciu do siatki
   }
